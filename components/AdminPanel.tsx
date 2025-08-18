@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import type { Movie } from '../services/types';
 import type { FabIconType } from '../App';
-import { BackButton } from './BackButton';
-import { PlusIcon } from './icons/PlusIcon';
-import { MinusIcon } from './icons/MinusIcon';
-import { TrashIcon } from './icons/TrashIcon';
-import { CameraIcon } from './icons/CameraIcon';
+import { BackButton } from './BackButton';import { PlusIcon } from './icons/PlusIcon';import { MinusIcon } from './icons/MinusIcon';import { TrashIcon } from './icons/TrashIcon';
+import { Toggle } from './Toggle'; // Assuming you have a Toggle component
+import { useLinkServiceToggle } from '../services/linkService'; // Import the hook
+import { CameraIcon } from './icons/CameraIcon';import { setLinkSource, getLink } from "../services/linkService";
 
 interface AdminPanelProps {
   movies: Movie[];
@@ -215,9 +214,8 @@ const NewMovieForm: React.FC<{ onSave: (newMovieData: Omit<Movie, 'id'>) => void
     };
 
     return (
-        <div className="bg-slate-800 p-4 rounded-lg mb-4 space-y-3 border border-indigo-500/50">
-            <h4 className="text-lg font-semibold text-white">เพิ่มภาพยนตร์ใหม่</h4>
-            <div className="space-y-3">
+    <div>
+ <label>
                 <input type="text" value={newMovie.title} onChange={(e) => handleChange('title', e.target.value)} placeholder="ชื่อภาพยนตร์*" className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-indigo-400 outline-none transition-colors text-slate-100 placeholder-slate-500" />
                 <textarea value={newMovie.summary} onChange={(e) => handleChange('summary', e.target.value)} placeholder="เรื่องย่อ*" className="w-full h-20 px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-indigo-400 outline-none transition-colors text-slate-100 placeholder-slate-500 resize-y" />
                 <div>
@@ -245,14 +243,7 @@ const NewMovieForm: React.FC<{ onSave: (newMovieData: Omit<Movie, 'id'>) => void
                 <input type="url" value={newMovie.bookingUrl || ''} onChange={(e) => handleChange('bookingUrl', e.target.value)} placeholder="URL จองตั๋ว / โปรโมชั่น" className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-indigo-400 outline-none transition-colors text-slate-100 placeholder-slate-500" />
                 <input type="text" value={newMovie.bookingButtonText || ''} onChange={(e) => handleChange('bookingButtonText', e.target.value)} placeholder="ข้อความปุ่มจองตั๋ว" className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-indigo-400 outline-none transition-colors text-slate-100 placeholder-slate-500" />
             </div>
-            <div className="flex items-center gap-2 mt-2 border-t border-slate-700 pt-3">
-                <button onClick={handleSave} className="flex-1 px-4 py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-500 transition-colors text-sm">บันทึก</button>
-                <button onClick={onCancel} className="flex-1 px-4 py-2 bg-slate-600 text-white font-semibold rounded-lg hover:bg-slate-500 transition-colors text-sm">ยกเลิก</button>
-            </div>
-        </div>
-    );
-};
-
+ return (
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({ 
     movies, 
@@ -277,6 +268,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     onSetHeaderImageUrl,
     onClose 
 }) => {
+  const [useMock, setUseMock] = useState(true); // State for the toggle
+
+  const handleToggle = async () => {
+    const newState = !useMock;
+    setUseMock(newState);
+    setLinkSource(newState ? "mock" : "firestore"); // Or "remoteConfig"
+
+    const link = await getLink("casino"); // Example usage, can be removed
+    console.log("Current link:", link); // Example usage, can be removed
+  };
+
   const [currentAnnouncement, setCurrentAnnouncement] = useState(announcement);
   const [editorColumns, setEditorColumns] = useState(1);
   const [isAddingMovie, setIsAddingMovie] = useState(false);
@@ -347,6 +349,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="p-6 overflow-y-auto space-y-8">
             <section>
                 <h3 className="text-xl font-semibold text-indigo-300 mb-3">การตั้งค่าทั่วไป</h3>
+                <div className="space-y-4">
+                     {/* Link Service Toggle */}
+ <div className="flex items-center justify-between pt-4 border-t border-slate-700/50">
+ <label htmlFor="link-source-toggle" className="text-sm font-medium text-slate-300">ใช้ลิงก์จาก Mock Data</label>
+ <input id="link-source-toggle" type="checkbox" checked={useMock} onChange={handleToggle} className="form-checkbox h-5 w-5 text-indigo-600" />
+ </div>
                  <div className="space-y-4">
                     <div>
                         <label htmlFor="main-title-input" className="block text-sm font-medium text-slate-300 mb-2">ชื่อเรื่องหลัก (เมื่อไม่มีรูปหัวเรื่อง)</label>
@@ -393,9 +401,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     </div>
 
                      <div className="flex items-center justify-between pt-4 border-t border-slate-700/50">
-                        <label htmlFor="fab-enabled-toggle" className="text-sm font-medium text-slate-300">เปิดใช้งานปุ่มผู้ช่วย AI</label>
+                        <label htmlFor="fab-enabled-toggle" className="text-sm font-medium text-slate-300">เปิดใช้งานปุ่ม Video Intro</label>
                         <button
-                            id="fab-enabled-toggle"
+                            id="video-intro-control-toggle"
                             onClick={() => onSetIsFabEnabled(!isFabEnabled)}
                             className={`relative inline-flex items-center h-6 rounded-full w-11 transition-colors ${isFabEnabled ? 'bg-indigo-500' : 'bg-slate-600'}`}
                             aria-label="Toggle AI Assistant Button"
@@ -405,7 +413,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     </div>
                      {isFabEnabled && (
                       <div>
-                        <label htmlFor="fab-icon-select" className="block text-sm font-medium text-slate-300 mb-2">ไอคอนปุ่มผู้ช่วย</label>
+                        <label htmlFor="fab-icon-select" className="block text-sm font-medium text-slate-300 mb-2">ไอคอนปุ่มควบคุม Video Intro</label>
                         <select 
                           id="fab-icon-select"
                           value={fabIcon} 
